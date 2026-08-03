@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CPE 기양성자 재입원 관리 의사결정 도구</title>
+  <style>
+    :root{
+      --teal:#0f766e; --teal-soft:#e7f4f2;
+      --orange:#a85d18; --orange-soft:#fff2e7;
+      --navy:#555a78; --navy-soft:#eef0f7;
+      --danger:#a92d25; --danger-soft:#fff2f1;
+      --warn:#7a5700; --warn-soft:#fff8e3;
+      --text:#172033; --muted:#5f6878;
+      --line:#d7e0e8; --bg:#f4f7fa; --white:#fff;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; background:var(--bg); color:var(--text);
+      font-family:"Malgun Gothic","Apple SD Gothic Neo",Arial,sans-serif;
+      line-height:1.55;
+    }
+    .page{max-width:980px;margin:0 auto;padding:28px 18px 48px}
+    header{
+      padding:28px;border-radius:16px;color:#fff;
+      background:linear-gradient(135deg,#0f766e,#155e75);
+      box-shadow:0 8px 24px rgba(15,118,110,.16);
+    }
+    header h1{margin:0 0 8px;font-size:28px;letter-spacing:-.035em}
+    header p{margin:0;opacity:.94;font-size:15px}
+    .notice{
+      margin-top:14px;padding:12px 14px;border-radius:10px;
+      background:rgba(255,255,255,.13);font-size:13px;
+    }
+    .card{
+      margin-top:18px;padding:24px;border:1px solid #e2e8f0;
+      border-radius:14px;background:var(--white);
+      box-shadow:0 5px 18px rgba(27,39,65,.06);
+    }
+    .hidden{display:none!important}
+    .step-title{margin:0 0 6px;font-size:21px;letter-spacing:-.025em}
+    .num{
+      display:inline-flex;align-items:center;justify-content:center;
+      min-width:30px;height:30px;margin-right:8px;border-radius:50%;
+      background:var(--teal);color:#fff;font-size:14px;
+    }
+    .hint{margin:0 0 16px;color:var(--muted);font-size:14px}
+    .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    label.field{display:block;font-weight:800;font-size:14px}
+    input[type=date]{
+      width:100%;margin-top:7px;padding:13px;border:1px solid var(--line);
+      border-radius:10px;background:#fff;font:inherit;
+    }
+    input[type=date]:focus{outline:3px solid rgba(15,118,110,.12);border-color:var(--teal)}
+    .callout{margin-top:16px;padding:14px 16px;border:1px solid;border-radius:11px}
+    .callout.gray{background:#f5f6f8;border-color:#d8dee7;color:#404858}
+    .callout.warning{background:var(--warn-soft);border-color:#ead798;color:#644700}
+    .callout.danger{background:var(--danger-soft);border-color:#efbbb7;color:#7d211b}
+    .callout strong{display:block;margin-bottom:4px}
+    .choices{
+      display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:12px;margin-top:14px;
+    }
+    .choice{position:relative}
+    .choice input{position:absolute;opacity:0;pointer-events:none}
+    .choice label{
+      display:flex;align-items:center;min-height:64px;padding:15px 16px;
+      border:1px solid var(--line);border-radius:12px;background:#fff;
+      cursor:pointer;font-weight:800;transition:.15s ease;user-select:none;
+    }
+    .choice label:hover{border-color:#8cbab5;background:#f8fcfb}
+    .choice input:checked+label{
+      border-color:var(--teal);background:var(--teal-soft);
+      box-shadow:0 0 0 3px rgba(15,118,110,.10);
+    }
+    .result-head{border-left:7px solid var(--teal);padding-left:16px}
+    .result-head.group2{border-left-color:var(--orange)}
+    .result-head.group3{border-left-color:var(--navy)}
+    .badge{
+      display:inline-block;padding:5px 10px;border-radius:999px;
+      background:var(--teal-soft);color:var(--teal);
+      font-size:12px;font-weight:900;
+    }
+    .badge.group2{background:var(--orange-soft);color:var(--orange)}
+    .badge.group3{background:var(--navy-soft);color:var(--navy)}
+    .result-title{margin:9px 0 4px;font-size:25px;letter-spacing:-.035em}
+    .result-sub{margin:0;color:var(--muted);font-size:14px}
+    .action-section{
+      margin-top:20px;padding:18px;border:2px solid #b8d8d4;
+      border-radius:14px;background:#f5fbfa;
+    }
+    .action-section-title{
+      margin:0 0 12px;font-size:20px;letter-spacing:-.025em;color:#0b5f59;
+    }
+    .action-section-note{
+      margin:-4px 0 14px;color:var(--muted);font-size:13px;
+    }
+    .result-grid{
+      display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:14px;
+    }
+    .result-card{
+      position:relative;padding:20px;border:2px solid #75b9b2;
+      border-radius:13px;background:#fff;
+      box-shadow:0 4px 12px rgba(15,118,110,.08);
+    }
+    .result-card::before{
+      content:"즉시 시행";position:absolute;right:12px;top:12px;
+      padding:4px 8px;border-radius:999px;background:var(--teal-soft);
+      color:var(--teal);font-size:11px;font-weight:900;
+    }
+    .result-card h3{margin:0 0 10px;font-size:17px;color:#30545a}
+    .result-card p{margin:0;padding-right:64px;font-size:20px;font-weight:900;line-height:1.45}
+    .followup-section{
+      margin-top:18px;
+    }
+    .followup-section-title{
+      margin:0 0 12px;font-size:20px;letter-spacing:-.025em;
+    }
+    .followup-card{
+      margin-top:12px;padding:18px;border:1px solid #cfd9e2;
+      border-radius:13px;background:#f9fbfc;
+    }
+    .followup-card.positive{
+      background:var(--danger-soft);border-color:#efbbb7;color:#7d211b;
+    }
+    .followup-card h3{
+      margin:0 0 11px;font-size:18px;line-height:1.4;
+    }
+    .flow{list-style:none;margin:0;padding:0}
+    .flow li{position:relative;padding:0 0 14px 28px}
+    .flow li:last-child{padding-bottom:0}
+    .flow li::before{
+      content:"→";position:absolute;left:0;top:-1px;
+      color:var(--teal);font-weight:900;
+    }
+    .example{
+      margin-top:13px;padding:12px 14px;border-left:4px solid #9ca3af;
+      border-radius:6px;background:#f1f3f5;font-size:14px;
+    }
+    .actions{display:flex;justify-content:flex-end;margin-top:18px}
+    button{
+      padding:11px 17px;border:0;border-radius:10px;
+      background:#e8edf3;color:#243046;font:inherit;font-weight:800;cursor:pointer;
+    }
+    button:hover{background:#dfe6ee}
+    footer{margin-top:18px;text-align:center;color:var(--muted);font-size:12px}
+    @media(max-width:760px){
+      .grid-2,.choices,.result-grid{grid-template-columns:1fr}
+      header h1{font-size:23px}
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>CPE 기양성자 재입원 관리 의사결정 도구</h1>
+    <p>기준일과 보균소 검사력을 입력하면 해당 환자의 병상 배치, 입원 시 검사 및 후속 조치를 안내합니다.</p>
+    <div class="notice">입력값은 저장하거나 전송하지 않습니다. 환자 이름·등록번호 등 개인정보는 입력하지 마십시오.</div>
+  </header>
+
+  <section class="card">
+    <h2 class="step-title"><span class="num">1</span>기준일 입력</h2>
+    <p class="hint">두 날짜를 입력하면 재입원 시점을 자동 판정합니다. 날짜는 언제든 다시 수정할 수 있습니다.</p>
+    <div class="grid-2">
+      <label class="field">
+        최종 CPE 양성검사 접수일
+        <input id="positiveDate" type="date">
+      </label>
+      <label class="field">
+        이번 입원일
+        <input id="admissionDate" type="date">
+      </label>
+    </div>
+    <div id="dateMessage" class="callout gray hidden"></div>
+  </section>
+
+  <section id="historySection" class="card hidden">
+    <h2 class="step-title"><span class="num">2</span>보균소 검사력 확인</h2>
+    <p class="hint">보균소(대변) 검사에서 2일 이상 간격 연속 3회 음성이 확인되었습니까? 기존 입원·외래·응급 검사를 포함합니다.</p>
+    <div class="choices">
+      <div class="choice">
+        <input type="radio" name="threeNeg" id="threeNegYes" value="yes">
+        <label for="threeNegYes">예 — 3회 음성 완료</label>
+      </div>
+      <div class="choice">
+        <input type="radio" name="threeNeg" id="threeNegNo" value="no">
+        <label for="threeNegNo">아니요 — 3회 음성 미완료</label>
+      </div>
+    </div>
+  </section>
+
+  <section id="resultSection" class="card hidden">
+    <div id="resultHead" class="result-head">
+      <span id="groupBadge" class="badge"></span>
+      <h2 id="resultTitle" class="result-title"></h2>
+      <p id="resultSub" class="result-sub"></p>
+    </div>
+
+    <div class="action-section">
+      <h3 class="action-section-title">입원 시 즉시 확인·시행할 조치</h3>
+      <p class="action-section-note">해당 그룹의 병상 배치와 입원 시 검사를 우선 확인하십시오.</p>
+      <div class="result-grid">
+        <div class="result-card">
+          <h3>병상 배치</h3>
+          <p id="bedResult"></p>
+        </div>
+        <div class="result-card">
+          <h3>입원 시 검사</h3>
+          <p id="testResult"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="followup-section">
+      <h3 class="followup-section-title">입원 시 검사 결과에 따른 후속 조치</h3>
+
+      <div class="followup-card">
+        <h3>입원 시 검사 음성인 경우</h3>
+        <div id="actionResult"></div>
+      </div>
+
+      <div class="followup-card positive">
+        <h3>입원 시 검사에서 CPE 양성이 확인된 경우</h3>
+        1인실 격리 및 접촉주의를 시행하며, 이후 격리 해제는 「입원환자 CPE 격리 해제 기준」을 따릅니다.
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="restartBtn" type="button">처음부터 다시 확인</button>
+    </div>
+  </section>
+
+  <footer>병원 지침 적용 전 최신 개정본과 일치하는지 확인하십시오. 본 도구는 임상적 판단을 대체하지 않습니다.</footer>
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  let currentGroup = null;
+
+  function parseDate(value){
+    if(!value) return null;
+    const [y,m,d] = value.split('-').map(Number);
+    return new Date(y,m-1,d);
+  }
+
+  function addMonths(date, months){
+    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const originalDay = d.getDate();
+    d.setDate(1);
+    d.setMonth(d.getMonth() + months);
+    const lastDay = new Date(d.getFullYear(), d.getMonth()+1, 0).getDate();
+    d.setDate(Math.min(originalDay, lastDay));
+    return d;
+  }
+
+  function addDays(date, days){
+    const d = new Date(date);
+    d.setDate(d.getDate() + days);
+    return d;
+  }
+
+  function fmt(date){
+    return `${date.getFullYear()}.${String(date.getMonth()+1).padStart(2,'0')}.${String(date.getDate()).padStart(2,'0')}`;
+  }
+
+  function clearHistoryChoice(){
+    document.querySelectorAll('input[name="threeNeg"]').forEach(el => el.checked = false);
+  }
+
+  function hideResults(){
+    $('resultSection').classList.add('hidden');
+    currentGroup = null;
+  }
+
+  function monthlyExample(positive){
+    const d1 = addDays(addMonths(positive,1),-1);
+    const d2 = addDays(addMonths(positive,2),-1);
+    const d3 = addDays(addMonths(positive,3),-1);
+    return `${fmt(positive)} → ${fmt(d1)} → ${fmt(d2)} → ${fmt(d3)}<br>(3개월째 검사 필수)`;
+  }
+
+  function groupInfo(group){
+    if(group===1){
+      return {
+        badge:'그룹 1',
+        title:'3개월 이내 재입원 & 3회 음성 완료',
+        cls:'',
+        bed:'다인실 가능, 접촉주의',
+        test:'보균소 PCR(DC0163)과 배양검사(DB0725) 시행'
+      };
+    }
+    if(group===2){
+      return {
+        badge:'그룹 2',
+        title:'3개월 이내 재입원 & 3회 음성 미완료',
+        cls:'group2',
+        bed:'1인실 격리, 접촉주의',
+        test:'보균소 배양검사(DB0725) 시행'
+      };
+    }
+    return {
+      badge:'그룹 3',
+      title:'3개월 초과 재입원',
+      cls:'group3',
+      bed:'다인실 가능, 접촉주의',
+      test:'보균소 PCR(DC0163)과 배양검사(DB0725) 시행'
+    };
+  }
+
+  function evaluateDates(){
+    const positive = parseDate($('positiveDate').value);
+    const admission = parseDate($('admissionDate').value);
+
+    hideResults();
+    $('historySection').classList.add('hidden');
+    clearHistoryChoice();
+
+    if(!positive || !admission){
+      $('dateMessage').classList.add('hidden');
+      return;
+    }
+
+    if(admission < positive){
+      $('dateMessage').className = 'callout danger';
+      $('dateMessage').textContent = '이번 입원일은 최종 CPE 양성검사 접수일보다 빠를 수 없습니다.';
+      $('dateMessage').classList.remove('hidden');
+      return;
+    }
+
+    const anniversary = addMonths(positive,3);
+    const withinEnd = addDays(anniversary,-1);
+    const isWithin = admission <= withinEnd;
+
+    $('dateMessage').className = 'callout gray';
+    $('dateMessage').innerHTML = isWithin
+      ? `<strong>3개월 이내 재입원</strong>${fmt(withinEnd)}까지 입원한 경우입니다. 아래에서 보균소 검사력을 선택하십시오.`
+      : `<strong>3개월 초과 재입원</strong>${fmt(anniversary)}부터 입원한 경우입니다. 그룹 3 조치사항을 표시합니다.`;
+    $('dateMessage').classList.remove('hidden');
+
+    if(isWithin){
+      $('historySection').classList.remove('hidden');
+    }else{
+      currentGroup = 3;
+      renderResult();
+    }
+  }
+
+  function renderResult(){
+    const positive = parseDate($('positiveDate').value);
+    const admission = parseDate($('admissionDate').value);
+    const info = groupInfo(currentGroup);
+
+    $('resultHead').className = `result-head ${info.cls}`;
+    $('groupBadge').className = `badge ${info.cls}`;
+    $('groupBadge').textContent = info.badge;
+    $('resultTitle').textContent = info.title;
+    $('resultSub').textContent = `최종 양성검사 접수일 ${fmt(positive)} / 입원일 ${fmt(admission)}`;
+    $('bedResult').textContent = info.bed;
+    $('testResult').textContent = info.test;
+
+    let actionHTML = '';
+
+    if(currentGroup===1){
+      actionHTML = `
+        <ul class="flow">
+          <li>최종 양성검사 접수일로부터 3개월까지 1개월 간격 보균소 배양검사를 시행합니다.</li>
+          <li>모두 음성이면 접촉주의 및 Alert 해제합니다.</li>
+        </ul>
+        <div class="example"><strong>검사 일정 예시</strong><br>${monthlyExample(positive)}</div>
+      `;
+    }else if(currentGroup===2){
+      actionHTML = `
+        <ul class="flow">
+          <li>입원 전 시행한 검사를 포함하여 2일 이상 간격 연속 3회 음성까지 보균소 배양검사를 시행합니다.</li>
+          <li>모두 음성이면 다인실 가능하며 접촉주의는 유지합니다.</li>
+          <li>최종 양성검사 접수일로부터 3개월까지 1개월 간격 보균소 배양검사를 시행합니다.</li>
+          <li>모두 음성이면 접촉주의 및 Alert 해제합니다.</li>
+        </ul>
+        <div class="example"><strong>검사 일정 예시</strong><br>${monthlyExample(positive)}</div>
+      `;
+    }else{
+      actionHTML = `
+        <ul class="flow">
+          <li>PCR과 배양검사가 모두 음성이면 2일 이상 간격으로 보균소 배양검사 1회를 추가 시행합니다.</li>
+          <li>추가 배양검사 음성 시 접촉주의 및 Alert 해제합니다.</li>
+        </ul>
+        <div class="callout warning">
+          <strong>추가 배양검사 생략 가능 조건</strong>
+          입원 시 검사 음성이며, 최종 양성검사 접수일 3개월 경과 후 시행된 보균소 검사
+          (기존 입원·외래·응급 검사 포함)에서 2일 이상 간격 연속 3회 음성인 경우,
+          추가 배양검사 없이 접촉주의 및 Alert 해제 가능합니다.
+        </div>
+      `;
+    }
+
+    $('actionResult').innerHTML = actionHTML;
+    $('resultSection').classList.remove('hidden');
+  }
+
+  $('positiveDate').addEventListener('change', evaluateDates);
+  $('admissionDate').addEventListener('change', evaluateDates);
+
+  document.querySelectorAll('input[name="threeNeg"]').forEach(el=>{
+    el.addEventListener('change', ()=>{
+      currentGroup = el.value==='yes' ? 1 : 2;
+      renderResult();
+    });
+  });
+
+  $('restartBtn').addEventListener('click', ()=>{
+    $('positiveDate').value = '';
+    $('admissionDate').value = '';
+    $('dateMessage').classList.add('hidden');
+    $('historySection').classList.add('hidden');
+    $('resultSection').classList.add('hidden');
+    clearHistoryChoice();
+    currentGroup = null;
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+})();
+</script>
+</body>
+</html>
