@@ -187,6 +187,15 @@ input[type=date]{min-width:0;max-width:100%;font-size:16px;min-height:48px}
 .result-card{padding:12px}.result-card h3{font-size:15px;margin-bottom:6px}.result-card p{font-size:18px;line-height:1.5}.result-card::before{top:10px;right:10px}
 .tip-accordion summary{padding:12px;gap:6px;font-size:14px}.tip-accordion summary .expand-hint{font-size:11px}.tip-content{padding:12px}.followup-card{padding:12px}.followup-card h3{font-size:16px}.callout,.example{padding:12px;overflow-wrap:anywhere}.flow li{padding-left:22px}.actions button{min-height:48px;width:100%}
 }
+.result-card p.multi{font-size:16px;font-weight:800;white-space:pre-line;line-height:1.55}
+.skip-details{margin-top:16px;border:1px solid #ead798;border-radius:11px;background:var(--warn-soft);color:#644700;overflow:hidden}
+.skip-details summary{list-style:none;cursor:pointer;padding:12px 16px;min-height:48px;display:flex;align-items:center;font-weight:900}
+.skip-details summary::-webkit-details-marker{display:none}
+.skip-details summary::after{content:"▾";margin-left:8px}
+.skip-details[open] summary::after{content:"▴"}
+.skip-details[open] summary{border-bottom:1px solid #ead798}
+.skip-details summary:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+.skip-body{padding:12px 16px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -239,7 +248,7 @@ input[type=date]{min-width:0;max-width:100%;font-size:16px;min-height:48px}
 
   <section id="historySection" class="card hidden">
     <h2 class="step-title"><span class="num">2</span>보균소 검사력 확인</h2>
-    <p class="hint">최종 양성 이후 보균소(대변) 2일 이상 간격 3회 연속 음성 이력? (기존 입원/외래/응급 검사 포함)</p>
+    <p class="hint">최종 양성 검사 접수일 이후 최소 2일 이상 간격 3회 연속 보균소(대변)* 음성인가? (수진과 관계없이 시행한 모든 검사)<br>* PCR 또는 배양검사</p>
     <div class="choices">
       <div class="choice">
         <input type="radio" name="threeNeg" id="threeNegYes" value="yes">
@@ -272,6 +281,7 @@ input[type=date]{min-width:0;max-width:100%;font-size:16px;min-height:48px}
           <p id="testResult"></p>
         </div>
       </div>
+      <details id="skipNotice" class="skip-details hidden"><summary>※ 입원 2일 후(HD#3) 배양검사 생략 기준</summary><div id="skipBody" class="skip-body"></div></details>
     </div>
 
     <details id="followupDetails" class="tip-accordion followup-section"><summary><span>입원 시 검사 결과에 따른 후속 조치</span><span class="expand-hint" aria-hidden="true"></span></summary><div class="tip-content">
@@ -366,7 +376,8 @@ input[type=date]{min-width:0;max-width:100%;font-size:16px;min-height:48px}
       title:'3개월 초과 재입원',
       cls:'group3',
       bed:'다인실 가능 · 접촉주의',
-      test:'보균소(대변) PCR(DC0163)과 배양검사(DB0725)'
+      test:'2일 간격 2회 검사\n· 입원 시(HD#1): 보균소(대변) PCR(DC0163)과 배양검사(DB0725)\n· 2일 후(HD#3): 보균소(대변) 배양검사(DB0725)',
+      multi:true
     };
   }
 
@@ -417,9 +428,10 @@ input[type=date]{min-width:0;max-width:100%;font-size:16px;min-height:48px}
     $('groupBadge').className = `badge ${info.cls}`;
     $('groupBadge').textContent = info.badge;
     $('resultTitle').textContent = info.title;
-    $('resultSub').textContent = `최종 양성 접수일 ${fmt(positive)} / 입원일 ${fmt(admission)}`;
+    $('resultSub').textContent = `최종 양성 검사 접수일 ${fmt(positive)} / 입원일 ${fmt(admission)}`;
     $('bedResult').textContent = info.bed;
     $('testResult').textContent = info.test;
+    $('testResult').classList.toggle('multi', !!info.multi);
 
     $('negativeHeading').textContent = currentGroup===2 ? '입원 시 검사 음성인 경우' : '입원 시 검사 모두 음성인 경우';
     $('followupDetails').open = false;
@@ -428,7 +440,7 @@ input[type=date]{min-width:0;max-width:100%;font-size:16px;min-height:48px}
     if(currentGroup===1){
       actionHTML = `
         <ul class="flow">
-          <li>최종 양성 접수일로부터 3개월까지 1개월 간격 보균소(대변) 배양검사(DB0725)</li>
+          <li>최종 양성 검사 접수일 기준 3개월까지 1개월 간격 보균소(대변) 배양검사(DB0725)</li>
           <li>3개월째 검사 포함 모두 음성인 경우, 접촉주의 및 Alert 해제</li>
         </ul>
         <div class="example"><strong>검사 일정 예시</strong><br>${monthlyExample(positive)}</div>
@@ -436,9 +448,9 @@ input[type=date]{min-width:0;max-width:100%;font-size:16px;min-height:48px}
     }else if(currentGroup===2){
       actionHTML = `
         <ul class="flow">
-          <li>2일 간격 보균소(대변) 배양검사(DB0725) / 2일 이상 간격 3회 연속 음성까지(입원 전 검사 포함)</li>
+          <li>2일 간격 보균소(대변) 배양검사(DB0725) (입원 전 시행한 검사 포함 3회 연속 음성까지)</li>
           <li>3회 연속 음성인 경우, 다인실 이동 가능 · 접촉주의</li>
-          <li>최종 양성 접수일로부터 3개월까지 1개월 간격 보균소(대변) 배양검사(DB0725)</li>
+          <li>최종 양성 검사 접수일 기준 3개월까지 1개월 간격 보균소(대변) 배양검사(DB0725)</li>
           <li>3개월째 검사 포함 모두 음성인 경우, 접촉주의 및 Alert 해제</li>
         </ul>
         <div class="example"><strong>검사 일정 예시</strong><br>${monthlyExample(positive)}</div>
@@ -446,16 +458,17 @@ input[type=date]{min-width:0;max-width:100%;font-size:16px;min-height:48px}
     }else{
       actionHTML = `
         <ul class="flow">
-          <li>2일 간격 보균소(대변) 배양검사(DB0725) 1회 추가 시행</li>
-          <li>추가 배양검사 음성 시 접촉주의 및 Alert 해제</li>
+          <li>입원 시(HD#1)·2일 후(HD#3) 검사가 모두 음성인 경우, 접촉주의 및 Alert 해제</li>
         </ul>
-        <div class="callout warning">
-          <strong>※ 추가 배양검사 생략 기준</strong>① 입원 시 검사 모두 음성<br>그리고<br>② 최종 양성 접수일 3개월 경과 후 시행한 보균소(대변) 검사 2일 이상 간격 3회 연속 음성(기존 입원/외래/응급/입원 시 검사 포함)<br>→ 추가 배양검사 없이 접촉주의 및 Alert 해제
-        </div>
       `;
     }
 
-    $('actionResult').innerHTML = actionHTML + (currentGroup===1 || currentGroup===2 ? "<div class=\"callout warning\"><strong>입원지원센터/응급실에서 PCR&amp;배양검사 후 입원하는 환자의 예외 사항</strong>PCR 검사 결과가 음성이며 해당 검사가 2일 이상 간격으로 이루어진 3번째 검사인 경우, 배양검사 결과 확인 전 다인실 입실 가능.<br>단, 배양검사 결과 양성으로 보고된 경우 격리 및 접촉자 검사 필요.</div>" : '');
+    $('skipBody').innerHTML = currentGroup===3
+      ? '입원 시(HD#1) 검사가 음성이고, 최종 양성 검사 접수일 3개월 경과 후 시행한 보균소(대변) 검사에서 2일 이상 간격 3회 연속 음성(수진과 관계없이 시행한 모든 검사)인 경우<br>→ 입원 2일 후(HD#3) 배양검사 없이 접촉주의 및 Alert 해제 가능'
+      : '';
+    $('skipNotice').open = false;
+    $('skipNotice').classList.toggle('hidden', currentGroup!==3);
+    $('actionResult').innerHTML = actionHTML + (currentGroup===1 ? "<div class=\"callout warning\"><strong>입원지원센터/응급실에서 PCR&amp;배양검사 후 입원하는 환자의 예외 사항</strong>PCR 검사 결과가 음성이며 해당 검사가 2일 이상 간격으로 이루어진 3번째 검사인 경우, 배양검사 결과 확인 전 다인실 입실 가능.<br>단, 배양검사 결과 양성으로 보고된 경우 격리 및 접촉자 검사 필요.</div>" : '');
     $('resultSection').classList.remove('hidden');
   }
 
